@@ -2,6 +2,7 @@
 /build/
 /dist/
 /results/
+/ElfHub.xcodeproj/
 /deps/
 /.cache/
 __pycache__/

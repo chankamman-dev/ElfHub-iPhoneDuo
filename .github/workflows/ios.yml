@@ -46,8 +46,40 @@ jobs:
         with:
           key: ${{ steps.deps.outputs.cache-primary-key }}
           path: deps
-      - name: Run native build
+      - uses: actions/cache/restore@v4
+        id: native
+        with:
+          key: native-27.2-${{ env.SOURCE }}-${{ hashFiles('ci/deps.py','ci/native.py','Native/*') }}
+          path: build/*/libElf.a
+      - name: Compile both engines
+        if: steps.native.outputs.cache-hit != 'true'
         run: |
           python3 ci/native.py iphoneos
           python3 ci/native.py iphonesimulator
-          if [ -f ci/build.sh ]; then bash ci/build.sh; fi
+      - uses: actions/cache/save@v4
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.native.outputs.cache-primary-key }}
+          path: build/*/libElf.a
+      - name: Link and package
+        run: bash ci/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElfHub-Duo
+          path: |
+            dist/*.ipa
+            dist/SHA256SUMS
+          if-no-files-found: error
+      - name: Layout and input tests
+        run: |
+          swiftc App/Layout.swift Tests/GeometryTests.swift -o build/geometry
+          build/geometry
+      - name: Simulator
+        if: hashFiles('ci/simulator.sh') != ''
+        run: bash ci/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Duo-checks
+          path: results
+          if-no-files-found: ignore
