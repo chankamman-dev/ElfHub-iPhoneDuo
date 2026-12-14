@@ -2,7 +2,12 @@ import SwiftUI
 import UIKit
 
 @main
-final class AppDelegate: UIResponder, UIApplicationDelegate {}
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    override init() {
+        super.init()
+        elf_archive_init()
+    }
+}
 
 extension UIView {
     var contentRegions: Regions {

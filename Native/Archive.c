@@ -6,9 +6,17 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <locale.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+
+// Establish the process filesystem encoding before starting any background workers.
+// libarchive converts ZIP metadata through the active C locale, independent of Swift.
+void elf_archive_init(void) {
+    if (!setlocale(LC_CTYPE,"en_US.UTF-8") && !setlocale(LC_CTYPE,"UTF-8"))
+        fprintf(stderr,"No UTF-8 locale available for archive paths\n");
+}
 
 // Extract only ordinary files into a new private staging directory. No symlinks,
 // hard links, absolute paths, parent traversal, or replacement of earlier entries.
@@ -68,7 +76,10 @@ int elf_unpack(const char *source,const char *destination,int64_t budget) {
         for (;;) {
             int next=archive_read_next_header(ar,&entry);
             if (next==ARCHIVE_EOF) { rc=count?0:-1; break; }
-            if (next!=ARCHIVE_OK || ++count>250000) { rc=-1; break; }
+            if (next!=ARCHIVE_OK || ++count>250000) {
+                fprintf(stderr,"Archive header error %d: %s\n",next,archive_error_string(ar) ?: "entry limit");
+                rc=-1; break;
+            }
             rc=unpack_entry(ar,entry,destination,&budget);
             if (rc) break;
         }
@@ -93,11 +104,14 @@ static int add_tree(struct archive *ar, const char *base, const char *path) {
             int fd=open(item,O_RDONLY|O_NOFOLLOW);
             if (fd<0) { rc=-1; break; }
             struct archive_entry *e=archive_entry_new();
-            archive_entry_set_pathname_utf8(e,item+strlen(base)+1);
+            archive_entry_set_pathname(e,item+strlen(base)+1);
             archive_entry_set_filetype(e,AE_IFREG);
             archive_entry_set_perm(e,0600);
             archive_entry_set_size(e,st.st_size);
-            if (archive_write_header(ar,e)!=ARCHIVE_OK) rc=-1;
+            if (archive_write_header(ar,e)!=ARCHIVE_OK) {
+                fprintf(stderr,"ZIP header: %s\n",archive_error_string(ar) ?: "invalid header");
+                rc=-1;
+            }
             char buf[32768];
             ssize_t n=0;
             off_t total=0;
@@ -118,10 +132,13 @@ int elf_zip(const char *source,const char *destination) {
     struct archive *ar=archive_write_new();
     if (!ar) return -1;
     int rc=-1;
-    if (!archive_write_set_format_zip(ar) && !archive_write_open_filename(ar,destination)) {
+    if (!archive_write_set_format_zip(ar) &&
+        !archive_write_set_format_option(ar,"zip","hdrcharset","UTF-8") &&
+        !archive_write_open_filename(ar,destination)) {
         rc=add_tree(ar,source,source);
         if (archive_write_close(ar)) rc=-1;
     }
+    if (rc) fprintf(stderr,"ZIP output: %s (%s)\n",archive_error_string(ar) ?: "I/O failure",strerror(errno));
     archive_write_free(ar);
     return rc;
 }

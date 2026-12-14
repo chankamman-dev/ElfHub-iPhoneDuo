@@ -23,7 +23,7 @@ for tag,name in [('parent','../escape'),('absolute','/tmp/escape'),('link','link
         z.writestr(info,'../test')
 PY
 function finish {
-  for f in "$doc"/{ready,frame-*,returned-*,ElfHub-last-error.txt}; do
+  for f in "$doc"/{ready,archive-check,frame-*,returned-*,ElfHub-last-error.txt}; do
     if [[ -f "$f" ]]; then cp "$f" results/; fi
   done
   if [[ -f results/engine.log ]]; then tail -60 results/engine.log; fi
@@ -41,6 +41,7 @@ function expect {
 }
 xcrun simctl launch --terminate-running-process --stdout="$PWD/results/layout.log" --stderr="$PWD/results/engine.log" "$device" "$bundle" --exercise
 expect ready
+cat "$doc/archive-check"
 pose=698df0560293cdb16023b2e3d8a0039d6d347e31
 git init -q build/poses
 git -C build/poses fetch --depth 1 https://github.com/ChrisThoma/devicehubctl.git "$pose"
@@ -80,3 +81,4 @@ for game in yuno biniku; do
 done
 poseShot 180 3 returned
 echo "Both native sessions returned to the library."
+grep -Fxq ok "$doc/archive-check"

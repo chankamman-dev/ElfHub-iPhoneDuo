@@ -21,15 +21,19 @@ enum SimulatorChecks {
             try! Data(program).write(to:sample.appendingPathComponent("START.MES"))
             _ = try! Storage.install(g,source:sample,kind:.game)
         }
-        let saves = Storage.folder("Saves",six.id)
-        try! Storage.create(saves)
-        let mark = saves.appendingPathComponent("存档-test.dat")
-        try! Data("before".utf8).write(to:mark)
-        let zip = try! Storage.saveZip(six)
-        try! Data("after".utf8).write(to:mark)
-        _ = try! Storage.install(six,source:zip,kind:.saves)
-        let bytes = try! Data(contentsOf:mark)
-        precondition(bytes == Data("before".utf8))
+        do {
+            let saves = Storage.folder("Saves",six.id)
+            try Storage.create(saves)
+            let mark = saves.appendingPathComponent("存档-test.dat")
+            try Data("before".utf8).write(to:mark)
+            let zip = try Storage.saveZip(six)
+            try Data("after".utf8).write(to:mark)
+            _ = try Storage.install(six,source:zip,kind:.saves)
+            let bytes = try Data(contentsOf:mark)
+            record("archive-check",bytes == Data("before".utf8) ? "ok" : "contents differ")
+        } catch {
+            record("archive-check",error.localizedDescription)
+        }
         let stored = Storage.folder("Games",yuno.id)
         let entry = stored.appendingPathComponent("START.MES")
         let original = try! Data(contentsOf:entry)
