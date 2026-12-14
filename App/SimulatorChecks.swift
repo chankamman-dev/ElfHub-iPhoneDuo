@@ -17,7 +17,13 @@ enum SimulatorChecks {
             let sample = path("sample-"+g.id)
             try! Storage.create(sample)
             let text = "ElfHub Duo   /   AI6WIN   /   触控与折叠测试"
-            let program: [UInt8] = g.engine == 5 ? [0x0c,0,0,0,0] : [0,0,0,0,0x0a]+Array(text.utf8)+[0,0]
+            // AI5 System.Palette(0, color) followed by System.Wait(). Alternate between
+            // blue and purple on real engine input. No commercial scripts are used.
+            func colorAndWait(_ color: UInt8) -> [UInt8] {
+                [0x0d,9,255,2,0,255,2,color,255,0, 0x0d,11,255,0]
+            }
+            let ai5: [UInt8] = colorAndWait(0x0c)+colorAndWait(0x69)+[0x0c,0,0,0,0]
+            let program: [UInt8] = g.engine == 5 ? ai5 : [0,0,0,0,0x0a]+Array(text.utf8)+[0,0]
             try! Data(program).write(to:sample.appendingPathComponent("START.MES"))
             _ = try! Storage.install(g,source:sample,kind:.game)
         }
@@ -52,18 +58,27 @@ enum SimulatorChecks {
         record("ready")
         var running: Game?
         var lastReport = ""
-        var rotated = false
+        var tapped = false
         Timer.scheduledTimer(withTimeInterval:0.2,repeats:true) { [weak root] _ in
             guard let root else { return }
-            let sideways = Storage.exists(path("rotate"))
-            if rotated != sideways, let scene = root.view.window?.windowScene ?? root.presentedViewController?.view.window?.windowScene {
-                rotated = sideways
-                let target: UIInterfaceOrientationMask = sideways ? .portrait : .landscapeRight
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations:target)) { print("Rotation:", $0) }
-            }
+            let active = root.presentedViewController?.view ?? root.view!
+            let r = active.contentRegions
+            if let other = r.second, other.minY >= r.first.maxY { record("tabletop-"+(running?.id ?? "library"),"\(r)") }
             if let player = root.presentedViewController as? Player, let game = running {
                 if let frame = player.surface.image {
                     let regions = player.view.contentRegions
+                    if game.engine == 5, let data = frame.cgImage?.dataProvider?.data, let bytes = CFDataGetBytePtr(data) {
+                        if bytes[0] == 204 && bytes[2] == 0 {
+                            if !Storage.exists(path("blue")) { record("blue") }
+                            if !tapped && Storage.exists(path("tap")) {
+                                tapped = true
+                                elf_input(1,320,200,0)
+                                DispatchQueue.main.asyncAfter(deadline:.now()+0.14) { elf_input(2,320,200,0) }
+                            }
+                        } else if tapped && bytes[0] == 153 && bytes[2] == 102 && !Storage.exists(path("purple")) {
+                            record("purple")
+                        }
+                    }
                     let value = "\(game.id) \(frame.size) \(regions) \(player.surface.frame)"
                     if value != lastReport {
                         record("frame-\(game.id)",value)

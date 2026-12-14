@@ -23,7 +23,7 @@ for tag,name in [('parent','../escape'),('absolute','/tmp/escape'),('link','link
         z.writestr(info,'../test')
 PY
 function finish {
-  for f in "$doc"/{ready,archive-check,frame-*,returned-*,ElfHub-last-error.txt}; do
+  for f in "$doc"/{ready,archive-check,frame-*,returned-*,tabletop-*,blue,purple,ElfHub-last-error.txt}; do
     if [[ -f "$f" ]]; then cp "$f" results/; fi
   done
   if [[ -f results/engine.log ]]; then tail -60 results/engine.log; fi
@@ -55,13 +55,27 @@ function poseShot {
   "$ctl" "$device" hinge "$1" 1
   snap "$2" "$3"
 }
+function tabletop {
+  if "$ctl" "$device" rotate; then
+    sleep 2
+    if [[ -s "$doc/tabletop-$1" ]]; then
+      cat "$doc/tabletop-$1"
+      snap 3 "$1-table"
+    else
+      echo "::warning::No measured horizontal hinge for $1"
+    fi
+    "$ctl" "$device" rotate 3 || true
+    sleep 2
+  else
+    echo "::warning::DeviceHub rotation unavailable for $1"
+  fi
+}
+open -a DeviceHub --args -CurrentDeviceUDID "$device" || true
+sleep 4
 poseShot 0 1 library-outer
 poseShot 180 3 library-open
 poseShot 118 3 library-book
-touch "$doc/rotate"
-snap 3 library-table
-rm "$doc/rotate"
-sleep 2
+tabletop library
 poseShot 0 1 library-closed
 failed=0
 for game in biniku yuno; do
@@ -74,11 +88,13 @@ for game in biniku yuno; do
   poseShot 180 3 "$game-open"
   poseShot 118 3 "$game-book"
   grep 'folded: true' "$doc/frame-$game" || failed=1
-  touch "$doc/rotate"
-  snap 3 "$game-table"
-  cat "$doc/frame-$game"
-  rm "$doc/rotate"
-  sleep 2
+  if [[ "$game" = yuno ]]; then
+    expect blue
+    touch "$doc/tap"
+    expect purple
+    snap 3 ai5-after-tap
+  fi
+  tabletop "$game"
   poseShot 0 1 "$game-closed"
   grep 'folded: false' "$doc/frame-$game" || failed=1
   touch "$doc/stop-$game"
