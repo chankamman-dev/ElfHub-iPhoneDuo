@@ -1,0 +1,12 @@
+/upstream/
+/build/
+/dist/
+/results/
+/deps/
+/.cache/
+__pycache__/
+.DS_Store
+*.p12
+*.mobileprovision
+*.ipa
+*.xcuserstate

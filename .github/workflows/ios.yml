@@ -1,0 +1,45 @@
+name: iPhone Duo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SOURCE: 363026b80663484b1a81c12fc30351c3aac1bdff
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: TomorrowX6/ElfHub
+          path: upstream
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Check toolchain
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = "$SOURCE"
+          xcodebuild -version
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.2
+          xcrun simctl list devices available | grep Duo
+          for t in cmake ninja xcodegen; do command -v "$t" || brew install "$t"; done
+      - uses: actions/cache@v4
+        with:
+          key: elf-27.2-${{ env.SOURCE }}-${{ hashFiles('ci/deps.py') }}
+          path: deps
+      - name: Build iOS dependencies
+        run: |
+          python3 ci/deps.py > "$RUNNER_TEMP/deps.log" 2>&1 || { grep -iE 'error:|CMake Error|FAILED:' "$RUNNER_TEMP/deps.log" | head -50 || true; tail -100 "$RUNNER_TEMP/deps.log"; exit 1; }
+          find deps -name '*.a'
+      - name: Run native build
+        run: |
+          if [ -f ci/build.sh ]; then bash ci/build.sh; fi
