@@ -1,7 +1,7 @@
 """Build static dependencies for iOS and Simulator from verified release archives."""
 from pathlib import Path
 import subprocess as sp
-import re
+import re, os
 
 source = Path('upstream/CMakeLists.txt').read_text()
 # Reuse the dependency pins from this exact ElfHub revision, without its Android toolchain.
@@ -11,6 +11,8 @@ def spec(name):
 
 def build(sdk):
     prefix = Path('deps',sdk).resolve()
+    os.environ['PKG_CONFIG_LIBDIR'] = str(prefix/'lib/pkgconfig')
+    os.environ['PKG_CONFIG_PATH'] = ''
     if (prefix/'complete').exists():
         return
     out = Path('build',sdk,'deps').resolve()
@@ -32,7 +34,7 @@ ExternalProject_Add({name}
     -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     -DCMAKE_INSTALL_PREFIX={prefix} -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH={prefix}
     -DCMAKE_FIND_ROOT_PATH={prefix} -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY
-    -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=ON
+    -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
     -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF {flags}
   BUILD_COMMAND cmake --build <BINARY_DIR> --parallel 3
   INSTALL_COMMAND cmake --install <BINARY_DIR>)
