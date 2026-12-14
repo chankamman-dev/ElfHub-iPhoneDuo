@@ -78,6 +78,21 @@ jobs:
           build/geometry
           swiftc App/Disc.swift Tests/DiscTests.swift -o build/discs
           build/discs
+      - uses: actions/cache@v4
+        with:
+          path: build/devicehubctl
+          key: devicehubctl-27.2-698df0560293cdb16023b2e3d8a0039d6d347e31
+      - name: Prepare hinge controls before boot
+        run: |
+          if ! test -x build/devicehubctl; then
+            pose=698df0560293cdb16023b2e3d8a0039d6d347e31
+            git init -q build/poses
+            git -C build/poses fetch --depth 1 https://github.com/ChrisThoma/devicehubctl.git "$pose"
+            git -C build/poses checkout -q --detach FETCH_HEAD
+            test "$(git -C build/poses rev-parse HEAD)" = "$pose"
+            swift build -c release --package-path build/poses
+            cp build/poses/.build/release/devicehubctl build/devicehubctl
+          fi
       - name: Start iPhone Duo
         timeout-minutes: 10
         run: |

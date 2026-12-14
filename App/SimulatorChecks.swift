@@ -52,8 +52,15 @@ enum SimulatorChecks {
         record("ready")
         var running: Game?
         var lastReport = ""
+        var rotated = false
         Timer.scheduledTimer(withTimeInterval:0.2,repeats:true) { [weak root] _ in
             guard let root else { return }
+            let sideways = Storage.exists(path("rotate"))
+            if rotated != sideways, let scene = root.view.window?.windowScene ?? root.presentedViewController?.view.window?.windowScene {
+                rotated = sideways
+                let target: UIInterfaceOrientationMask = sideways ? .portrait : .landscapeRight
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations:target)) { print("Rotation:", $0) }
+            }
             if let player = root.presentedViewController as? Player, let game = running {
                 if let frame = player.surface.image {
                     let regions = player.view.contentRegions

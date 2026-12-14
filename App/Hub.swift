@@ -140,15 +140,20 @@ struct Tile: View {
     let selected, favorite, installed: Bool
     var body: some View {
         VStack(alignment:.leading,spacing:6) {
-            Color.secondary.opacity(0.08).aspectRatio(1.35,contentMode:.fit)
-                .overlay { if let cover = game.cover { Image(uiImage:cover).resizable().scaledToFill() } }
+            Color.secondary.opacity(0.08).aspectRatio(0.76,contentMode:.fit)
+                .overlay {
+                    if let cover = game.cover {
+                        Image(uiImage:cover).resizable().scaledToFill().blur(radius:14).opacity(0.5)
+                    }
+                }
+                .overlay { if let cover = game.cover { Image(uiImage:cover).resizable().scaledToFit() } }
                 .clipped().clipShape(RoundedRectangle(cornerRadius:12))
                 .overlay(alignment:.topTrailing) {
                     if favorite {
                         Image(systemName:"heart.fill").foregroundStyle(.pink).padding(7).background(.regularMaterial,in:Circle()).padding(7)
                     }
                 }
-            Text(game.titleZh).font(.headline).lineLimit(2).padding(.horizontal,4)
+            Text(game.titleZh).font(.headline).lineLimit(2,reservesSpace:true).padding(.horizontal,4)
             HStack(spacing:4) {
                 Text("\(game.engineName) · \(String(game.year))")
                 Spacer(minLength:0)

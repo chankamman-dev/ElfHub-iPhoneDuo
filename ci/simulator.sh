@@ -33,6 +33,10 @@ trap finish EXIT
 function expect {
   for i in {1..90}; do
     if [[ -s "$doc/$1" ]]; then cat "$doc/$1"; echo; return 0; fi
+    if [[ "$1" == frame-* && -s "$doc/returned-${1#frame-}" ]]; then
+      cat "$doc/returned-${1#frame-}"
+      return 1
+    fi
     sleep 0.5
   done
   echo "Timeout waiting for $1"
@@ -42,13 +46,7 @@ function expect {
 xcrun simctl launch --terminate-running-process --stdout="$PWD/results/layout.log" --stderr="$PWD/results/engine.log" "$device" "$bundle" --exercise
 expect ready
 cat "$doc/archive-check"
-pose=698df0560293cdb16023b2e3d8a0039d6d347e31
-git init -q build/poses
-git -C build/poses fetch --depth 1 https://github.com/ChrisThoma/devicehubctl.git "$pose"
-git -C build/poses checkout -q --detach FETCH_HEAD
-test "$(git -C build/poses rev-parse HEAD)" = "$pose"
-swift build -c release --package-path build/poses
-ctl="$PWD/build/poses/.build/release/devicehubctl"
+ctl="$PWD/build/devicehubctl"
 function snap {
   sleep 2
   xcrun simctl io "$device" screenshot --display="$1" "results/$2.png"
@@ -60,25 +58,34 @@ function poseShot {
 poseShot 0 1 library-outer
 poseShot 180 3 library-open
 poseShot 118 3 library-book
-"$ctl" "$device" rotate
+touch "$doc/rotate"
 snap 3 library-table
-"$ctl" "$device" rotate 3
+rm "$doc/rotate"
+sleep 2
 poseShot 0 1 library-closed
-for game in yuno biniku; do
+failed=0
+for game in biniku yuno; do
   touch "$doc/play-$game"
-  expect "frame-$game"
+  if ! expect "frame-$game"; then
+    touch "$doc/stop-$game"
+    failed=1
+    continue
+  fi
   poseShot 180 3 "$game-open"
   poseShot 118 3 "$game-book"
-  grep 'folded: true' "$doc/frame-$game"
-  "$ctl" "$device" rotate
+  grep 'folded: true' "$doc/frame-$game" || failed=1
+  touch "$doc/rotate"
   snap 3 "$game-table"
-  "$ctl" "$device" rotate 3
+  cat "$doc/frame-$game"
+  rm "$doc/rotate"
+  sleep 2
   poseShot 0 1 "$game-closed"
-  grep 'folded: false' "$doc/frame-$game"
+  grep 'folded: false' "$doc/frame-$game" || failed=1
   touch "$doc/stop-$game"
   expect "returned-$game"
-  grep -Fxq ok "$doc/returned-$game"
+  grep -Fxq ok "$doc/returned-$game" || failed=1
 done
 poseShot 180 3 returned
+test "$failed" = 0
 echo "Both native sessions returned to the library."
 grep -Fxq ok "$doc/archive-check"
