@@ -63,6 +63,8 @@ jobs:
           path: build/*/libElf.a
       - name: Link and package
         run: bash ci/build.sh
+      - name: Check device binary and resources
+        run: python3 ci/verify.py dist/ElfHub-Duo-Unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: ElfHub-Duo
@@ -75,7 +77,7 @@ jobs:
           swiftc App/Layout.swift Tests/GeometryTests.swift -o build/geometry
           build/geometry
       - name: Simulator
-        if: hashFiles('ci/simulator.sh') != ''
+        timeout-minutes: 12
         run: bash ci/simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()

@@ -30,6 +30,21 @@ enum SimulatorChecks {
         _ = try! Storage.install(six,source:zip,kind:.saves)
         let bytes = try! Data(contentsOf:mark)
         precondition(bytes == Data("before".utf8))
+        let stored = Storage.folder("Games",yuno.id)
+        let entry = stored.appendingPathComponent("START.MES")
+        let original = try! Data(contentsOf:entry)
+        let patch = path("patch")
+        try! Storage.create(patch)
+        try! Data("test patch".utf8).write(to:patch.appendingPathComponent("patch.txt"))
+        _ = try! Storage.install(yuno,source:patch,kind:.patch)
+        let afterPatch = try! Data(contentsOf:entry)
+        precondition(afterPatch == original && Storage.exists(stored.appendingPathComponent("patch.txt")))
+        for bad in ["parent.zip","link.zip","absolute.zip"] {
+            if Storage.exists(path(bad)) {
+                let result = try? Storage.install(yuno,source:path(bad),kind:.saves)
+                precondition(result == nil && !Storage.exists(Storage.folder("Saves",yuno.id)))
+            }
+        }
         record("ready")
         var running: Game?
         var lastReport = ""

@@ -24,6 +24,7 @@ final class Player: UIViewController {
     private var dragging = false
     private var multi = false
     private var blocked = false
+    private var longPress: DispatchWorkItem?
     private var idleTimerDisabled = false
     private var started = false
     private var previousPad: Set<Int> = []
@@ -323,6 +324,8 @@ final class Player: UIViewController {
         if let p = pixel(event.location(in:view)) { send(0,p) }
     }
     private func cancelTouch() {
+        longPress?.cancel()
+        longPress = nil
         if dragging { send(2,lastPixel,-1) }
         touch = nil
         multi = false
@@ -339,7 +342,15 @@ final class Player: UIViewController {
                 lastPixel = p
                 touch = t
                 send(0,p)
+                let task = DispatchWorkItem { [weak self, weak t] in
+                    guard let self, let t, self.touch === t, !self.multi, !self.dragging else { return }
+                    self.send(1,self.lastPixel)
+                    self.dragging = true
+                }
+                longPress = task
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.24,execute:task)
             } else if !multi {
+                longPress?.cancel()
                 if dragging { send(2,lastPixel,-1); dragging = false }
                 multi = true
                 if launch.game.engine == 6 { send(6,lastPixel) }
