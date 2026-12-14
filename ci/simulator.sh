@@ -23,7 +23,7 @@ for tag,name in [('parent','../escape'),('absolute','/tmp/escape'),('link','link
         z.writestr(info,'../test')
 PY
 function finish {
-  for f in "$doc"/{ready,archive-check,frame-*,returned-*,tabletop-*,blue,purple,ElfHub-last-error.txt}; do
+  for f in "$doc"/{ready,archive-check,frame-*,returned-*,tabletop-*,blue,purple,pixel,ElfHub-last-error.txt}; do
     if [[ -f "$f" ]]; then cp "$f" results/; fi
   done
   if [[ -f results/engine.log ]]; then tail -60 results/engine.log; fi
@@ -90,8 +90,10 @@ for game in biniku yuno; do
   grep 'folded: true' "$doc/frame-$game" || failed=1
   if [[ "$game" = yuno ]]; then
     expect blue
+    echo "AI5 rendered blue successfully."
     touch "$doc/tap"
     expect purple
+    echo "AI5 rendered purple after bridge input."
     snap 3 ai5-after-tap
   fi
   tabletop "$game"

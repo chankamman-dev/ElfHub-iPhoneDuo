@@ -59,6 +59,7 @@ enum SimulatorChecks {
         var running: Game?
         var lastReport = ""
         var tapped = false
+        var lastPixel = ""
         Timer.scheduledTimer(withTimeInterval:0.2,repeats:true) { [weak root] _ in
             guard let root else { return }
             let active = root.presentedViewController?.view ?? root.view!
@@ -68,6 +69,12 @@ enum SimulatorChecks {
                 if let frame = player.surface.image {
                     let regions = player.view.contentRegions
                     if game.engine == 5, let data = frame.cgImage?.dataProvider?.data, let bytes = CFDataGetBytePtr(data) {
+                        let pixel = "\(bytes[0]),\(bytes[1]),\(bytes[2]),\(bytes[3])"
+                        if lastPixel != pixel {
+                            lastPixel = pixel
+                            print("AI5 BGRA \(pixel)")
+                            record("pixel",pixel)
+                        }
                         if bytes[0] == 204 && bytes[2] == 0 {
                             if !Storage.exists(path("blue")) { record("blue") }
                             if !tapped && Storage.exists(path("tap")) {

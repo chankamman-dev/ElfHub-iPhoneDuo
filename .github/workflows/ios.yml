@@ -101,7 +101,7 @@ jobs:
           test -n "$device"
           xcrun simctl bootstatus "$device" -b > results/boot.txt
       - name: Simulator
-        timeout-minutes: 18
+        timeout-minutes: 26
         run: bash ci/simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()

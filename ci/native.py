@@ -21,7 +21,11 @@ for f in (src/'src').rglob('*.c'):
     # The upstream mobile paths include restart, setjmp + cleanup, touch and single-window menus.
     # Do not define __ANDROID__ globally (would select JNI and Android system headers).
     s = s.replace('__ANDROID__','ELF_MOBILE')
-    s = s.replace('SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN_DESKTOP','SDL_WINDOW_HIDDEN')
+    # iOS SDL 2.32 drops RenderCopy calls to hidden windows even with software
+    # rendering. The dummy video driver owns no UIWindow, so keep its surface shown.
+    s = s.replace('SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN_DESKTOP','SDL_WINDOW_SHOWN')
+    if f.name == 'gfx.c' and f.parent == src/'src':
+        assert 'Uint32 win_flags = SDL_WINDOW_SHOWN;' in s
     s = s.replace('SDLMAIN_DECLSPEC int main(', 'int elf_ai5_main(').replace('optind = 1;', 'optreset = 1; optind = 1;')
     s = s.replace('SDL_RenderPresent(gfx.renderer)', 'elf_present(gfx.renderer)')
     s = s.replace('SDL_PollEvent(', 'elf_poll(').replace('SDL_WaitEventTimeout(', 'elf_wait(')
