@@ -209,7 +209,7 @@ struct Detail: View {
                         ShareLink(item:zip) { Label("导出刚才的 ZIP 备份",systemImage:"square.and.arrow.up") }
                     }
                     if !installed {
-                        Text("选择自己拥有的 PC 游戏目录，或导入 ZIP、7z、RAR、ISO。请提前解密带密码的压缩包。")
+                        Text("选择自己拥有的 PC 游戏目录，或导入 ZIP、7z、RAR、ISO、MDF、BIN 数据轨。压缩包如有密码，请先解压。")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     if installed { settings }
@@ -243,7 +243,7 @@ struct Detail: View {
     private var importMenu: some View {
         Menu {
             Button("游戏文件夹") { choose(.game,directory:true) }
-            Button("游戏压缩包或 ISO") { choose(.game,directory:false) }
+            Button("游戏压缩包或光盘镜像") { choose(.game,directory:false) }
             if installed {
                 Divider()
                 Button("补丁文件夹") { choose(.patch,directory:true) }

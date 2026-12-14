@@ -131,8 +131,9 @@ enum Storage {
             try fm.copyItem(at:source,to:tree)
         } else {
             try create(tree)
+            let input = try Disc.prepare(source,in:transaction)
             let free = try transaction.resourceValues(forKeys:[.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
-            let result = elf_unpack(source.path,tree.path,max(0,(free ?? 32_000_000_000) - 128_000_000))
+            let result = elf_unpack(input.path,tree.path,max(0,(free ?? 32_000_000_000) - 128_000_000))
             guard result == 0 else {
                 throw StorageError(result == -2 ? "可用空间不足。" : "未能解压。请检查压缩格式、密码、重复文件或不安全路径。")
             }

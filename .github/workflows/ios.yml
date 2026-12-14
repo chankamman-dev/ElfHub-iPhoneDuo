@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   build:
@@ -76,8 +76,18 @@ jobs:
         run: |
           swiftc App/Layout.swift Tests/GeometryTests.swift -o build/geometry
           build/geometry
+          swiftc App/Disc.swift Tests/DiscTests.swift -o build/discs
+          build/discs
+      - name: Start iPhone Duo
+        timeout-minutes: 6
+        run: |
+          mkdir -p results
+          device=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone Duo/{id=$2} END {print id}')
+          test -n "$device"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b > results/boot.txt
       - name: Simulator
-        timeout-minutes: 12
+        timeout-minutes: 10
         run: bash ci/simulator.sh
       - uses: actions/upload-artifact@v4
         if: always()

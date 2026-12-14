@@ -4,8 +4,7 @@ mkdir -p results
 device=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone Duo/{id=$2} END {print id}')
 test -n "$device"
 bundle=io.github.elfhub
-xcrun simctl boot "$device" || true
-xcrun simctl bootstatus "$device" -b > results/boot.txt
+xcrun simctl bootstatus "$device" -b >> results/boot.txt
 xcrun simctl install "$device" build/dd/Build/Products/Debug-iphonesimulator/ElfHub.app
 container=$(xcrun simctl get_app_container "$device" "$bundle" data)
 doc="$container/Documents"

@@ -30,6 +30,17 @@ final class Player: UIViewController {
     private var previousPad: Set<Int> = []
     private var speed = 1
     private var panelMode = -1
+    private let keyNames = ["确认","取消","↑","↓","←","→","快进","空格","上翻","下翻","Shift","S","L"]
+    private var customKeys: [Int] {
+        get {
+            let fallback = Array(keyNames.indices)
+            guard let keys = UserDefaults.standard.array(forKey:"keys."+launch.game.id) as? [Int],
+                  keys.count == fallback.count, keys.allSatisfy({ keyNames.indices.contains($0) }) else { return fallback }
+            return keys
+        }
+        set { UserDefaults.standard.set(newValue,forKey:"keys."+launch.game.id) }
+    }
+    private var menuAtBottom = UserDefaults.standard.bool(forKey:"menuBottom")
 
     init(_ launch: Launch) {
         self.launch = launch
@@ -135,7 +146,9 @@ final class Player: UIViewController {
         super.viewDidLayoutSubviews()
         let regions = view.contentRegions
         lastRegions = regions
-        let (game,panel,split) = regions.game(canvas:source,showPad:showPad,swap:swap)
+        let (game,initialPanel,split) = regions.game(canvas:source,showPad:showPad,swap:swap)
+        var panel = initialPanel
+        if !split && menuAtBottom { panel.origin.y = regions.first.maxY - 44 }
         if surface.frame != game || controls.frame != panel {
             releaseInputs()
             surface.frame = game
@@ -164,18 +177,19 @@ final class Player: UIViewController {
         for item in pad.arrangedSubviews { item.removeFromSuperview() }
         pad.axis = .vertical
         let rows = wide ? [[4,2,5,8,1,0],[6,3,7,9,11,12]] : [[8,2,9],[4,3,5],[6,7,1],[11,12,0]]
-        let labels = ["确认","取消","↑","↓","←","→","快进","空格","上翻","下翻","Shift","S","L"]
+        let keys = customKeys
         for row in rows {
             let stack = UIStackView()
             stack.distribution = .fillEqually
             stack.spacing = 5
-            for key in row {
+            for slot in row {
+                let key = keys[slot]
                 let btn = UIButton(type:.system)
                 var style = UIButton.Configuration.filled()
                 style.baseBackgroundColor = key == 0 ? .systemIndigo : UIColor(white:0.22,alpha:1)
                 style.baseForegroundColor = .white
                 style.contentInsets = NSDirectionalEdgeInsets(top:2,leading:2,bottom:2,trailing:2)
-                style.title = labels[key]
+                style.title = keyNames[key]
                 btn.configuration = style
                 btn.titleLabel?.adjustsFontSizeToFitWidth = true
                 btn.tag = key
@@ -241,6 +255,11 @@ final class Player: UIViewController {
                 p.swap.toggle(); UserDefaults.standard.set(p.swap,forKey:"swap")
                 p.view.setNeedsLayout()
             },
+            action(menuAtBottom ? "悬浮菜单移到上方" : "悬浮菜单移到底部","arrow.up.arrow.down") { p in
+                p.menuAtBottom.toggle(); UserDefaults.standard.set(p.menuAtBottom,forKey:"menuBottom")
+                p.view.setNeedsLayout(); p.buildMenu()
+            },
+            keyMenu(),
             action("保存截图","camera") { $0.capture() }
         ]
         let exit = action("返回游戏库","rectangle.portrait.and.arrow.right") { p in
@@ -249,6 +268,32 @@ final class Player: UIViewController {
         exit.attributes = .destructive
         menu.menu = UIMenu(children:[UIMenu(options:.displayInline,children:commands),
                                      UIMenu(options:.displayInline,children:display),exit])
+    }
+    private func keyMenu() -> UIMenu {
+        let current = customKeys
+        var items: [UIMenuElement] = []
+        for slot in [0,1,2,3,4,5,6,7,8,9,11,12] {
+            let choices = keyNames.indices.map { key in
+                UIAction(title:keyNames[key],state:current[slot] == key ? .on : .off) { [weak self] _ in
+                    guard let self else { return }
+                    self.releaseInputs()
+                    self.customKeys[slot] = key
+                    self.panelMode = -1
+                    self.view.setNeedsLayout()
+                    self.buildMenu()
+                }
+            }
+            items.append(UIMenu(title:"\(keyNames[slot]) → \(keyNames[current[slot]])",children:choices))
+        }
+        items.append(UIAction(title:"恢复默认",image:UIImage(systemName:"arrow.counterclockwise")) { [weak self] _ in
+            guard let self else { return }
+            self.releaseInputs()
+            self.customKeys = Array(self.keyNames.indices)
+            self.panelMode = -1
+            self.view.setNeedsLayout()
+            self.buildMenu()
+        })
+        return UIMenu(title:"本作虚拟按键",image:UIImage(systemName:"square.grid.3x3"),children:items)
     }
     private func confirm(_ question:String, _ perform:@escaping () -> Void) {
         let alert = UIAlertController(title:question,message:nil,preferredStyle:.alert)
