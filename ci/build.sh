@@ -3,9 +3,9 @@ set -euo pipefail
 python3 ci/catalog.py
 sips -z 1024 1024 upstream/docs/elfhub_icon_512.png --out build/Assets.xcassets/AppIcon.appiconset/Icon.png
 font=https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans
-curl -fsSL --retry 4 "$font/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf" -o build/Resources/CJK.otf
-curl -fsSL --retry 4 "$font/LICENSE" -o build/Resources/Licenses/Noto
-test "$(stat -f %z build/Resources/CJK.otf)" -gt 10000000
+curl -fsSL --retry 4 "$font/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf" -o build/ElfData/CJK.otf
+curl -fsSL --retry 4 "$font/LICENSE" -o build/ElfData/Licenses/Noto
+test "$(stat -f %z build/ElfData/CJK.otf)" -gt 10000000
 xcodegen generate
 for sdk in iphoneos iphonesimulator; do
   config=Release
@@ -19,6 +19,11 @@ for sdk in iphoneos iphonesimulator; do
     }
   app="build/dd/Build/Products/$config-$sdk/ElfHub.app"
   test -x "$app/ElfHub"
+  plutil -p "$app/Info.plist"
+  test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = io.github.elfhub
+  test -s "$app/ElfData/Catalog.json"
+  test ! -d "$app/Resources"
+  swift -e 'import Foundation; let app = Bundle(path: CommandLine.arguments[1]); print("Foundation:",app?.bundleIdentifier ?? "missing"); precondition(app?.bundleIdentifier == "io.github.elfhub")' "$PWD/$app"
   if [ "$sdk" = iphoneos ]; then
     mkdir -p dist/Payload
     ditto "$app" dist/Payload/ElfHub.app

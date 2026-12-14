@@ -28,4 +28,4 @@ def generate(up, dest):
     (icons/'Contents.json').write_text(json.dumps(dict(images=[dict(filename='Icon.png',idiom='universal',platform='ios',size='1024x1024')],info=dict(author='xcode',version=1))))
     print('Catalog OK, 44 unique titles')
 if __name__ == '__main__':
-    generate(Path(sys.argv[1] if len(sys.argv)>1 else 'upstream'),Path('build/Resources'))
+    generate(Path(sys.argv[1] if len(sys.argv)>1 else 'upstream'),Path('build/ElfData'))

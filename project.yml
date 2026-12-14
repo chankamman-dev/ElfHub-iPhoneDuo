@@ -9,7 +9,7 @@ targets:
     platform: iOS
     sources:
       - App
-      - path: build/Resources
+      - path: build/ElfData
         type: folder
         buildPhase: resources
       - path: build/Assets.xcassets

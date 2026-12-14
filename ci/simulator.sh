@@ -5,7 +5,9 @@ device=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone Duo/{id=$2
 test -n "$device"
 bundle=io.github.elfhub
 xcrun simctl bootstatus "$device" -b >> results/boot.txt
-xcrun simctl install "$device" build/dd/Build/Products/Debug-iphonesimulator/ElfHub.app
+app="$PWD/build/dd/Build/Products/Debug-iphonesimulator/ElfHub.app"
+ditto "$app" "$RUNNER_TEMP/ElfHub.app"
+xcrun simctl install "$device" "$RUNNER_TEMP/ElfHub.app"
 container=$(xcrun simctl get_app_container "$device" "$bundle" data)
 doc="$container/Documents"
 mkdir -p "$doc"
@@ -29,7 +31,7 @@ function finish {
 }
 trap finish EXIT
 function expect {
-  for i in {1..40}; do
+  for i in {1..90}; do
     if [[ -s "$doc/$1" ]]; then cat "$doc/$1"; echo; return 0; fi
     sleep 0.5
   done

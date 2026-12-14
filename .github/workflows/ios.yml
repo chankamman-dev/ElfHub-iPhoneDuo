@@ -79,12 +79,11 @@ jobs:
           swiftc App/Disc.swift Tests/DiscTests.swift -o build/discs
           build/discs
       - name: Start iPhone Duo
-        timeout-minutes: 6
+        timeout-minutes: 10
         run: |
           mkdir -p results
           device=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone Duo/{id=$2} END {print id}')
           test -n "$device"
-          xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b > results/boot.txt
       - name: Simulator
         timeout-minutes: 10

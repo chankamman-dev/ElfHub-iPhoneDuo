@@ -26,7 +26,8 @@ with zipfile.ZipFile(ipa) as z:
     platform,minimum,sdk=struct.unpack_from('<III',commands[0x32],8)
     assert (platform,minimum,sdk)==(2,16<<16,(27<<16)+(2<<8))
     assert 0x1d not in commands, 'unexpected embedded code signature'
-    res=root+'Resources/'
+    res=root+'ElfData/'
+    assert not any(p.startswith(root+'Resources/') for p in files)
     rows=json.loads(z.read(res+'Catalog.json'))
     assert len(rows)==44 and all(res+g['coverResName']+'.webp' in files for g in rows)
     assert z.getinfo(res+'CJK.otf').file_size>10000000

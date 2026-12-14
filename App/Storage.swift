@@ -46,7 +46,7 @@ struct StorageError: LocalizedError {
 enum Storage {
     static let fm = FileManager.default
     static let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    static let assets = Bundle.main.bundleURL.appendingPathComponent("Resources")
+    static let assets = Bundle.main.bundleURL.appendingPathComponent("ElfData")
     static func folder(_ name: String, _ id: String) -> URL {
         documents.appendingPathComponent(name,isDirectory:true).appendingPathComponent(id,isDirectory:true)
     }
